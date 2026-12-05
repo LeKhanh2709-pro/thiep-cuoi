@@ -187,7 +187,6 @@ h2.disp{font-size:34px;text-transform:uppercase;letter-spacing:.02em;margin-bott
   </section>
 
   <section class="sec" aria-label="Thời gian và địa điểm">
-    <h2 class="disp">Ngày vui</h2>
     <div class="ev">
       <article class="evt">
         <h3 class="disp">Tiệc cưới</h3>
@@ -326,7 +325,6 @@ h2.disp{font-size:34px;text-transform:uppercase;letter-spacing:.02em;margin-bott
     const wet = ctx.createGain();
     wet.gain.value = 0.3;
     master.connect(verb); verb.connect(wet); wet.connect(lp);
-    base = ctx.currentTime + 0.15;
   };
 
   const note = (m, t, v, dur) => {
@@ -363,18 +361,27 @@ h2.disp{font-size:34px;text-transform:uppercase;letter-spacing:.02em;margin-bott
     btn.setAttribute('aria-label', playing ? 'Tắt nhạc nền' : 'Bật nhạc nền');
   };
 
+  // Tự bật nhạc khi mở thiệp; trình duyệt chặn phát tiếng trước lần chạm đầu
+  // thì nhạc bật ngay ở lần chạm / bấm đầu tiên vào bất kỳ chỗ nào.
+  let begun = false;
   const play = () => {
     try {
       if (!ctx) build();
-      ctx.resume();
-      started = playing = true;
-      clearInterval(sched);
-      sched = setInterval(pump, 60);
-      pump();
-    } catch (err) { playing = false; }
-    setUi();
+      const r = ctx.resume();
+      const go = () => {
+        if (ctx.state !== 'running') { setUi(); return; }
+        if (!begun) { begun = true; base = ctx.currentTime + 0.15; }
+        started = playing = true;
+        clearInterval(sched);
+        sched = setInterval(pump, 60);
+        pump();
+        setUi();
+      };
+      r && r.then ? r.then(go, go) : go();
+    } catch (err) { playing = false; setUi(); }
   };
   const pause = () => {
+    started = true;
     playing = false;
     clearInterval(sched);
     if (ctx) ctx.suspend();
@@ -382,7 +389,9 @@ h2.disp{font-size:34px;text-transform:uppercase;letter-spacing:.02em;margin-bott
   };
 
   btn.addEventListener('click', e => { e.stopPropagation(); playing ? pause() : play(); });
-  document.addEventListener('click', () => { if (!started) play(); });
+  const firstTouch = e => { if (!started && !btn.contains(e.target)) play(); };
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, firstTouch, { passive: true }));
+  play();
   document.addEventListener('visibilitychange', () => {
     if (!ctx || !playing) return;
     document.hidden ? ctx.suspend() : ctx.resume();
