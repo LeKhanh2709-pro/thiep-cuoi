@@ -26,10 +26,11 @@ p{margin:0}
 .mono{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--navy);line-height:1;letter-spacing:-.02em;font-size:60px}
 .mono i{font-style:normal;font-size:.72em;margin:0 -.04em;position:relative;top:.12em}
 .std{letter-spacing:.32em;margin-right:-.32em;color:var(--navy);font-size:clamp(17px,5vw,21px);margin-top:10px}
-.names{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--navy);text-transform:uppercase;line-height:1.05;white-space:nowrap;font-size:clamp(22px,6.6vw,36px)}
+.names{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--navy);text-transform:uppercase;line-height:1.05;white-space:nowrap;max-width:100%;font-size:clamp(22px,6.6vw,36px)}
 .fam{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);column-gap:clamp(10px,3.4vw,24px);font-size:clamp(14.5px,4vw,18px);line-height:1.35;width:100%;max-width:420px}
 .fam .bar{background:var(--navy);opacity:.5}
 .fam b{display:block;color:var(--navy);font-weight:700;letter-spacing:.02em}
+.fam .ln{display:block;white-space:nowrap}
 .date{color:var(--navy);font-weight:500;font-size:clamp(21px,6vw,27px);margin-top:20px}
 .lunar{font-size:16px}
 h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--navy);font-size:34px;line-height:1.05;margin:0 0 6px}
@@ -166,9 +167,9 @@ body.locked{overflow:hidden}
     </div>
     <p class="names">Hoài Anh &amp; Văn Thịnh</p>
     <div class="fam">
-      <div><b>NHÀ GÁI</b>Ông Võ Duy Hòa<br>Bà Nguyễn Thị Huyền</div>
+      <div><b>NHÀ GÁI</b><span class="ln">Ông Võ Duy Hòa</span><span class="ln">Bà Nguyễn Thị Huyền</span></div>
       <div class="bar"></div>
-      <div><b>NHÀ TRAI</b>Ông Nguyễn Văn Minh<br>Bà Nguyễn Thị Xuân</div>
+      <div><b>NHÀ TRAI</b><span class="ln">Ông Nguyễn Văn Minh</span><span class="ln">Bà Nguyễn Thị Xuân</span></div>
     </div>
     <p class="date">Chủ Nhật, ngày 20.12.2026</p>
     <p class="lunar">(Tức ngày 12 tháng 11 năm Bính Ngọ)</p>
@@ -256,6 +257,21 @@ body.locked{overflow:hidden}
   };
   const timer = setInterval(tick, 1000);
   tick();
+
+  // Giữ tên cô dâu chú rể và tên bố mẹ trên 1 dòng: chữ tự thu nhỏ vừa bề ngang màn hình
+  const shrink = (el, cols) => {
+    el.style.fontSize = '';
+    let f = parseFloat(getComputedStyle(el).fontSize);
+    const over = () => cols.some(c => c.scrollWidth > c.clientWidth + 1);
+    while (over() && f > 11) { f -= 0.5; el.style.fontSize = f + 'px'; }
+  };
+  const fit = () => {
+    document.querySelectorAll('.names').forEach(el => shrink(el, [el]));
+    document.querySelectorAll('.fam').forEach(el => shrink(el, [...el.children].filter(c => !c.classList.contains('bar'))));
+  };
+  fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener('resize', fit);
 }
 {
   // Nhạc nền: Canon in D (Pachelbel, nhạc cổ điển hết bản quyền), tự tổng hợp tiếng hộp nhạc bằng Web Audio
