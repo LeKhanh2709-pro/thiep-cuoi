@@ -112,6 +112,21 @@ h2.disp{font-size:34px;text-transform:uppercase;letter-spacing:.02em;margin-bott
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.music.on button svg{animation:none}}
 .credit{display:block;margin-top:10px;font-size:13px}
+/* bìa chạm để mở thiệp: lần chạm này cho phép trình duyệt phát nhạc */
+body.locked{overflow:hidden}
+.gate{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px 16px;background:var(--field);cursor:pointer;transition:opacity .7s ease,visibility .7s}
+.gate.gone{opacity:0;visibility:hidden;pointer-events:none}
+.gate .env{width:min(420px,100%);background:var(--card);padding:40px 24px 36px;text-align:center;box-shadow:0 1px 0 var(--line),0 24px 50px -28px rgb(30 50 90 / .5)}
+.gate .small{margin:0}
+.gate .nm{font-size:clamp(36px,10vw,48px);text-transform:uppercase;font-weight:500;margin-top:18px}
+.gate .script{display:block;font-size:38px;line-height:.9;margin:4px 0}
+.gate .dt{font-family:"Cormorant Garamond",serif;color:var(--ink);font-size:26px;font-weight:600;letter-spacing:.06em;margin:18px 0 0}
+.gate svg{width:min(240px,72%);height:52px;display:block;margin:14px auto 0}
+.gate .open{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:22px;padding:0 28px;border-radius:999px;border:0;background:var(--ink);color:var(--card);font:500 16px/1 Lora,Georgia,serif;cursor:pointer}
+.gate .open:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.gate .open{animation:breathe 2.4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.gate{transition:none}.gate .open{animation:none}}
 </style>
 </head>
 <body>
@@ -149,6 +164,18 @@ h2.disp{font-size:34px;text-transform:uppercase;letter-spacing:.02em;margin-bott
     </symbol>
   </defs>
 </svg>
+
+<div class="gate" id="gate" role="dialog" aria-label="Mở thiệp cưới">
+  <div class="env">
+    <p class="small">Thiệp mời cưới</p>
+    <p class="disp nm">Hoài Anh</p>
+    <span class="script">and</span>
+    <p class="disp nm" style="margin-top:0">Văn Thịnh</p>
+    <p class="dt">20.12.2026</p>
+    <svg viewBox="0 0 200 70" aria-hidden="true"><use href="#garland"/></svg>
+    <button type="button" class="open" id="open">Chạm để mở thiệp</button>
+  </div>
+</div>
 
 <div class="music" id="music">
   <span class="hint">Chạm để bật nhạc</span>
@@ -392,6 +419,22 @@ h2.disp{font-size:34px;text-transform:uppercase;letter-spacing:.02em;margin-bott
   const firstTouch = e => { if (!started && !btn.contains(e.target)) play(); };
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, firstTouch, { passive: true }));
   play();
+
+  // Bìa mở thiệp: trình duyệt điện thoại không cho phát tiếng trước lần chạm đầu,
+  // nên chạm mở thiệp chính là lúc bật nhạc.
+  const gate = document.getElementById('gate');
+  document.body.classList.add('locked');
+  const openCard = () => {
+    if (gate.classList.contains('gone')) return;
+    if (!playing) play();
+    gate.classList.add('gone');
+    document.body.classList.remove('locked');
+    window.scrollTo(0, 0);
+  };
+  gate.addEventListener('click', openCard);
+  gate.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openCard(); });
+  document.getElementById('open').focus({ preventScroll: true });
+
   document.addEventListener('visibilitychange', () => {
     if (!ctx || !playing) return;
     document.hidden ? ctx.suspend() : ctx.resume();
